@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ostinato Looper</title>
+<meta name="description" content="A live looper for synths and instruments: plug in, record a loop, overdub and jam on top.">
+<meta name="theme-color" content="#121316">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a piece of stage gear — terse labels, big targets, nothing to read mid-jam.
+   IDEA: a looper pedalboard: six stomp pads with LED rings that sweep with the loop.
+   PICTURE: the pads themselves, filling the screen, the ring is the playhead.
+   COLOUR and TYPE: graphite casing, one hue per track, red = recording, amber = overdub. Archivo.
+   LAYOUT: thin transport strip on top, pad grid below (2 cols phone, 3 tablet/desktop). */
+:root{--bg:#121316;--panel:#1b1d22;--panel2:#24272e;--line:#30343c;--ink:#eceae4;--dim:#8b8f98;
+  --rec:#ff3b30;--dub:#ff9f1c;--arm:#ffd23f;--r:16px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.4 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select:none;user-select:none}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--arm);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px max(3vw,12px);background:rgba(18,19,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:-.02em;font-size:19px;margin-right:4px}
+.brand b{color:var(--rec)}
+.tp{width:48px;height:48px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.tp svg{width:20px;height:20px}
+.tp.on{background:#3ddc84}
+.loopinfo{flex:1 1 200px;display:grid;gap:5px}
+.mbar{position:relative;height:10px;background:var(--panel2);border-radius:5px;overflow:hidden}
+.mbar>i{position:absolute;inset:0 auto 0 0;width:0;background:var(--ink);opacity:.85}
+.mbar .bt{position:absolute;top:0;bottom:0;width:2px;background:var(--bg);opacity:.9}
+.mtxt{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mtxt b{color:var(--ink);font-weight:600}
+.meter{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+.m{width:64px;height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.m i{display:block;height:100%;width:0;background:#3ddc84;transition:width 60ms linear}
+.m i.hot{background:var(--rec)}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel);font-size:14px;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px max(3vw,12px);border-bottom:1px solid var(--line)}
+.grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lbl{font-size:12px;color:var(--dim)}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;min-height:36px;padding:0 12px;border-radius:9px;font-size:14px;color:var(--dim)}
+.seg button.on{background:var(--panel2);color:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+.num{display:inline-flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.num button{border:0;background:none;width:36px;height:40px;font-size:18px}
+.num input{width:52px;text-align:center;background:none;border:0;font-size:16px;font-variant-numeric:tabular-nums}
+select{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px;font-size:16px}
+.grp.dis{opacity:.4;pointer-events:none}
+.pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px);padding:clamp(12px,2.5vw,28px) max(3vw,12px);max-width:1240px;margin:0 auto}
+@media(max-width:640px){.pads{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1180px) and (min-aspect-ratio:16/10){.pads{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.pad{--c:#2ec4b6;background:linear-gradient(#202329,#191b20);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:grid;gap:8px;
+  box-shadow:0 10px 24px -14px #000,0 1px 0 rgba(255,255,255,.05) inset}
+.ring{position:relative;aspect-ratio:1;width:100%;border:0;border-radius:50%;padding:0;background:radial-gradient(circle at 50% 38%,#2c3038,#16181c 70%);
+  touch-action:none;display:grid;place-items:center;box-shadow:0 0 0 1px #0007 inset,0 6px 14px -6px #000}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring .trk{fill:none;stroke:#2a2d34;stroke-width:6}
+.ring .pr{fill:none;stroke:var(--c);stroke-width:6;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+.ring .core{display:grid;justify-items:center;gap:2px;pointer-events:none}
+.ring .n{font-size:clamp(28px,6vw,46px);font-weight:800;line-height:1;color:var(--c)}
+.ring .st{font-size:13px;font-weight:600}
+.ring .ln{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;min-height:1.2em}
+.pad.empty .pr{opacity:0}.pad.empty .n{color:#4a4e57}.pad.empty .st{color:var(--dim)}
+.pad.stop .pr{stroke:#5a5e67}.pad.stop .n{color:#6b7079}
+.pad.rec .ring{background:radial-gradient(circle at 50% 38%,#5a1714,#2a0b0a 70%)}
+.pad.rec .pr,.pad.rec .n{stroke:var(--rec);color:var(--rec)}
+.pad.dub .ring{background:radial-gradient(circle at 50% 38%,#55360c,#261806 70%)}
+.pad.dub .pr,.pad.dub .n{stroke:var(--dub);color:var(--dub)}
+.pad.arm .ring{animation:blink .5s steps(2) infinite}
+.pad.arm .n,.pad.arm .st{color:var(--arm)}
+@keyframes blink{50%{box-shadow:0 0 0 3px var(--arm) inset}}
+@media(prefers-reduced-motion:reduce){.pad.arm .ring{animation:none;box-shadow:0 0 0 3px var(--arm) inset}}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sm{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:13px;padding:0 2px}
+.sm:disabled,.row select:disabled{opacity:.35}
+.sm.warn{background:var(--rec);border-color:var(--rec);color:#fff}
+.row select{min-height:40px;font-size:14px;padding:0 4px;border-radius:10px;background:var(--panel2)}
+.vrow{display:flex;align-items:center;gap:8px}
+.lv{flex:none;width:6px;height:28px;border-radius:3px;background:var(--panel2);position:relative;overflow:hidden}
+.lv i{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--c)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);margin-top:-9px;border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:0}
+.pad input[type=range]::-webkit-slider-thumb{background:var(--c)}
+.pad input[type=range]::-moz-range-thumb{background:var(--c)}
+.foot{max-width:1240px;margin:0 auto;padding:4px max(3vw,12px) 28px;color:var(--dim);font-size:13px}
+kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--ink)}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;background:rgba(8,9,11,.82);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+.ov[hidden]{display:none}
+.card{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,28px)}
+.card h1{font-size:clamp(30px,6vw,42px);line-height:1.05;margin:0 0 8px;letter-spacing:-.03em}
+.card h2{font-size:22px;margin:0}
+.card h3{font-size:13px;color:var(--dim);font-weight:600;margin:22px 0 8px}
+.card p,.card li{color:#c8c9cc}
+.card ol{padding-left:20px}
+.big{width:100%;min-height:56px;border-radius:14px;border:0;background:var(--rec);color:#fff;font-size:18px;font-weight:800;margin-top:10px}
+.warnbox{background:#3a1a14;border:1px solid #6b2a20;border-radius:12px;padding:10px 12px;color:#ffc9bf;font-size:14px}
+.f{display:grid;gap:6px;margin-bottom:12px}
+.f>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.f select{width:100%}
+.val{font-variant-numeric:tabular-nums;min-width:4.5em;text-align:right;white-space:nowrap}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.maps{display:grid;gap:4px;font-size:14px;margin:8px 0}
+.maps div{display:flex;justify-content:space-between;background:var(--panel2);border-radius:8px;padding:6px 10px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.learnbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:15;background:var(--arm);color:#1a1400;
+  padding:10px 10px 10px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;font-weight:600;width:min(560px,calc(100% - 24px));box-shadow:0 10px 30px #000a}
+.learnbar[hidden]{display:none}
+.learnbar button{border:0;background:#1a1400;color:var(--arm);border-radius:10px;min-height:40px;padding:0 14px;flex:none}
+body.learning [data-act]{outline:2px dashed var(--arm);outline-offset:2px}
+body.learning [data-act].pick{outline:3px solid #fff}
+.toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100% - 24px);text-align:center}
+.toast.show{opacity:1}
+@media(max-width:640px){.brand{display:none}.loopinfo{flex:1 1 calc(100% - 70px)}.meter.o{display:none}.meter{margin-right:auto}.meter .m{width:56px}.ctl{gap:8px 12px}.ctl .lbl{display:none}.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">Ostinato<b>.</b></div>
+  <button id="tp" class="tp" data-act="transport" aria-label="Play or stop all loops">
+    <svg viewBox="0 0 20 20" id="tpi"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg>
+  </button>
+  <div class="loopinfo">
+    <div class="mbar"><i id="mfill"></i><div id="ticks"></div></div>
+    <div class="mtxt"><span id="mtime">No loop yet</span><span id="mpos"></span></div>
+  </div>
+  <div class="meter" title="Input level"><span>In</span><div class="m"><i id="inm"></i></div></div>
+  <div class="meter o" title="Output level"><span>Out</span><div class="m"><i id="outm"></i></div></div>
+  <button id="undoLast" class="chip" data-act="undoLast">Undo</button>
+  <button id="mon" class="chip" aria-pressed="false">Monitor</button>
+  <button id="setb" class="chip">Settings</button>
+</header>
+
+<section class="ctl">
+  <div class="grp" id="gmode"><span class="lbl">Loop</span>
+    <div class="seg" id="mode"><button data-v="free">Free</button><button data-v="tempo">Tempo</button></div>
+  </div>
+  <div class="grp" id="gtempo">
+    <div class="num"><button id="bpmD" aria-label="Slower">−</button><input id="bpm" inputmode="numeric" aria-label="BPM"><button id="bpmU" aria-label="Faster">+</button></div>
+    <span class="lbl">BPM</span>
+    <select id="beats" aria-label="Beats per bar"><option value="3">3/4</option><option value="4">4/4</option><option value="5">5/4</option><option value="6">6/8</option><option value="7">7/8</option></select>
+    <select id="bars" aria-label="Bars"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option><option value="16">16 bars</option></select>
+  </div>
+  <div class="grp" id="gclick">
+    <button class="chip" id="metro">Click</button>
+    <button class="chip" id="countIn">Count-in</button>
+  </div>
+  <div class="grp"><span class="lbl">Record starts</span>
+    <div class="seg" id="quant"><button data-v="0">Instantly</button><button data-v="1">On the one</button></div>
+    <button class="chip" id="auto" title="Stop recording automatically after one full loop">Auto-stop</button>
+  </div>
+</section>
+
+<main id="pads" class="pads" aria-label="Loop tracks"></main>
+
+<p class="foot">Tap a pad to record, tap again to loop it, tap again to overdub. Keys: <kbd>1</kbd>–<kbd>6</kbd> pads, <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>6</kbd> play/stop, <kbd>Space</kbd> transport, <kbd>Z</kbd> undo. Map a MIDI foot pedal in Settings.</p>
+
+<div class="ov" id="start">
+  <div class="card">
+    <h1>Plug in. Loop. Jam.</h1>
+    <p>Ostinato records whatever comes into your device, loops it, and lets you stack layers on top.</p>
+    <ol>
+      <li>Connect your synth to an audio interface (or your device's line/mic input).</li>
+      <li>Use headphones or the interface outputs so the speakers don't feed back.</li>
+      <li>Tap Start and allow audio input.</li>
+    </ol>
+    <div class="warnbox" id="secure" hidden>This page isn't on a secure (https) address, so the browser won't allow audio input. Open it over https or from localhost.</div>
+    <button class="big" id="go">Start</button>
+    <p id="err" class="warnbox" hidden></p>
+  </div>
+</div>
+
+<div class="ov" id="sheet" hidden>
+  <div class="card">
+    <div class="sheet-h"><h2>Settings</h2><button class="btn" id="close">Done</button></div>
+    <h3>Input</h3>
+    <div class="f"><label for="dev">Audio input</label><select id="dev"></select></div>
+    <div class="f"><span>Channels</span><div class="seg" id="inMode"><button data-v="0">Stereo</button><button data-v="1">Input 1</button><button data-v="2">Input 2</button></div></div>
+    <div class="f"><label for="inGain">Input gain</label><div><input type="range" id="inGain" min="0" max="4" step="0.01"><span class="val" id="inGainV"></span></div></div>
+    <div class="f" id="outF" hidden><label for="out">Audio output</label><select id="out"></select></div>
+    <h3>Timing</h3>
+    <div class="f"><label for="lat">Latency compensation</label><div><input type="range" id="lat" min="0" max="300" step="1"><span class="val" id="latV"></span></div>
+      <p style="margin:0;font-size:13px;color:var(--dim)">Shifts new layers earlier so they line up with what you heard. To measure: patch an output of your interface into an input (or hold the mic near the speaker), then tap Measure.</p>
+      <div><button class="btn" id="cal">Measure latency</button><span id="calR" class="lbl"></span></div></div>
+    <div class="f"><label for="metroVol">Click volume</label><div><input type="range" id="metroVol" min="0" max="1" step="0.01"><span class="val" id="metroVolV"></span></div></div>
+    <h3>MIDI foot control</h3>
+    <p id="midiS" style="margin:0 0 8px;font-size:14px"></p>
+    <div><button class="btn pri" id="learn">Map a pedal or key</button> <button class="btn" id="unmap">Clear mappings</button></div>
+    <div class="maps" id="maps"></div>
+    <h3>Export</h3>
+    <div><button class="btn" id="exp">Download mix (WAV)</button></div>
+  </div>
+</div>
+
+<div class="learnbar" id="learnbar" hidden><span id="learnT">Tap a control, then press a pedal or key on your MIDI device.</span><button id="learnDone">Done</button></div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
