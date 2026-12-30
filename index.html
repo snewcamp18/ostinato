@@ -46,6 +46,7 @@ button{cursor:pointer;touch-action:manipulation}
 .mtxt b{color:var(--ink);font-weight:600}
 .meter{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
 .m{width:64px;height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+#inLbl.lost{color:var(--rec);font-weight:600}
 .m{position:relative}.m b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--arm)}
 .m i{display:block;height:100%;width:0;background:#3ddc84;transition:width 60ms linear}
 .m i.hot{background:var(--rec)}
@@ -152,7 +153,7 @@ body.learning [data-act].pick{outline:3px solid #fff}
     <div class="mbar"><i id="mfill"></i><div id="ticks"></div></div>
     <div class="mtxt"><span id="mtime">No loop yet</span><span id="mpos"></span></div>
   </div>
-  <div class="meter" title="Input level"><span>In</span><div class="m"><i id="inm"></i><b id="thrm" hidden></b></div></div>
+  <div class="meter" title="Input level"><span id="inLbl">In</span><div class="m"><i id="inm"></i><b id="thrm" hidden></b></div></div>
   <div class="meter o" title="Output level"><span>Out</span><div class="m"><i id="outm"></i></div></div>
   <button id="undoLast" class="chip" data-act="undoLast">Undo</button>
   <button id="mon" class="chip" aria-pressed="false" title="Play your live input through the app">Hear input</button>

@@ -203,7 +203,7 @@ range('#trig', 'trig', (x) => `${x} dB`, sendCfg);
 range('#metroVol', 'metroVol', (x) => `${Math.round(x * 100)}%`, sendCfg);
 const paintLat = range('#lat', 'latMs', (x) => `${x} ms`, sendCfg);
 $('#dev').onchange = async (e) => {
-  cfg.dev = e.target.value; saveCfg();
+  cfg.dev = e.target.value; cfg.devLabel = e.target.selectedOptions[0].textContent; saveCfg();
   try { await openInput(cfg.dev); toast('Input switched'); } catch (err) { toast('Could not open that input'); }
 };
 $('#out').onchange = async (e) => {
@@ -332,15 +332,46 @@ function exportDone(tracks) {
 }
 
 /* ---------- audio engine ---------- */
+let inLabel = '', lost = false, reconnecting = false;
+function setLost(v) {
+  lost = v;
+  const m = $('#inLbl'); m.textContent = v ? 'No input' : 'In'; m.classList.toggle('lost', v);
+}
+// A device came or went: refresh the list, and reconnect the chosen input if it is back.
+async function onDevices() {
+  await listDevices();
+  if (!ctx || reconnecting || !navigator.mediaDevices.enumerateDevices) return;
+  const ds = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+  const want = ds.find((d) => d.deviceId === cfg.dev) || (cfg.devLabel && ds.find((d) => d.label === cfg.devLabel));
+  const tr = stream && stream.getAudioTracks()[0];
+  const live = tr && tr.readyState === 'live';
+  const onIt = live && want && tr.getSettings().deviceId === want.deviceId;
+  if (onIt && lost) setLost(false);
+  if (want && !onIt && (lost || !live || (cfg.dev && tr.getSettings().deviceId !== cfg.dev))) {
+    reconnecting = true;
+    try { cfg.dev = want.deviceId; saveCfg(); await openInput(want.deviceId); toast(`${want.label || 'Input'} reconnected`); listDevices(); }
+    catch (e) { /* try again on the next change */ }
+    reconnecting = false;
+  }
+}
 async function openInput(id) {
   if (stream) stream.getTracks().forEach((t) => t.stop());
   if (src) src.disconnect();
   const a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, latency: { ideal: 0 } };
   if (id) a.deviceId = { exact: id };
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: a }); }
-  catch (e) { if (id) { cfg.dev = ''; saveCfg(); return openInput(''); } throw e; }
+  catch (e) { if (id) return openInput(''); throw e; }        // keep the chosen input remembered
   src = ctx.createMediaStreamSource(stream);
   src.connect(node); src.connect(monGain);
+  const tr = stream.getAudioTracks()[0], mine = stream;
+  inLabel = tr.label || 'Your input';
+  if (!cfg.dev || tr.getSettings().deviceId === cfg.dev) { cfg.devLabel = inLabel; saveCfg(); }
+  setLost(false);
+  tr.addEventListener('ended', () => {
+    if (stream !== mine) return;
+    setLost(true);
+    toast(`${inLabel} disconnected. Your loops keep playing; it reconnects when you plug it back in.`);
+  });
   if (cfg.latMs == null) {
     const s = stream.getAudioTracks()[0].getSettings();
     cfg.latMs = Math.round(((ctx.baseLatency || 0.005) + (ctx.outputLatency || 0.01) + (s.latency || 0.008)) * 1000);
@@ -385,7 +416,7 @@ async function start() {
     outLatS = ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * sr;
     $('#start').hidden = true;
     listDevices(); initMIDI(); keepAwake();
-    if (navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', listDevices);
+    if (navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', onDevices);
   } catch (err) {
     const msg = err && err.name === 'NotAllowedError' ? 'Audio input permission was denied. Allow microphone/input access for this site in your browser settings, then try again.'
       : err && err.name === 'NotFoundError' ? 'No audio input found. Plug in your interface (or enable the built-in mic) and try again.'
