@@ -390,9 +390,10 @@ async function start() {
     if (ctx) { ctx.close(); ctx = null; node = null; }
   }
 }
-$('#monStart').checked = cfg.monAsked ? !!cfg.monitor : true;
+const monStart = $('#monStart');
+if (monStart) monStart.checked = cfg.monAsked ? !!cfg.monitor : true;
 $('#go').onclick = () => {
-  cfg.monitor = $('#monStart').checked; cfg.monAsked = true; saveCfg();
+  if (monStart) { cfg.monitor = monStart.checked; cfg.monAsked = true; saveCfg(); }
   $('#mon').classList.toggle('on', cfg.monitor); $('#mon').setAttribute('aria-pressed', cfg.monitor);
   start();
 };
@@ -473,5 +474,5 @@ function frame() {
 requestAnimationFrame(frame);
 
 /* ---------- offline / install ---------- */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
