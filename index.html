@@ -46,6 +46,7 @@ button{cursor:pointer;touch-action:manipulation}
 .mtxt b{color:var(--ink);font-weight:600}
 .meter{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
 .m{width:64px;height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.m{position:relative}.m b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--arm)}
 .m i{display:block;height:100%;width:0;background:#3ddc84;transition:width 60ms linear}
 .m i.hot{background:var(--rec)}
 .chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel);font-size:14px;white-space:nowrap}
@@ -151,7 +152,7 @@ body.learning [data-act].pick{outline:3px solid #fff}
     <div class="mbar"><i id="mfill"></i><div id="ticks"></div></div>
     <div class="mtxt"><span id="mtime">No loop yet</span><span id="mpos"></span></div>
   </div>
-  <div class="meter" title="Input level"><span>In</span><div class="m"><i id="inm"></i></div></div>
+  <div class="meter" title="Input level"><span>In</span><div class="m"><i id="inm"></i><b id="thrm" hidden></b></div></div>
   <div class="meter o" title="Output level"><span>Out</span><div class="m"><i id="outm"></i></div></div>
   <button id="undoLast" class="chip" data-act="undoLast">Undo</button>
   <button id="mon" class="chip" aria-pressed="false" title="Play your live input through the app">Hear input</button>
@@ -173,14 +174,14 @@ body.learning [data-act].pick{outline:3px solid #fff}
     <button class="chip" id="countIn">Count-in</button>
   </div>
   <div class="grp"><span class="lbl">Record starts</span>
-    <div class="seg" id="quant"><button data-v="0">Instantly</button><button data-v="1">On the one</button></div>
+    <div class="seg" id="quant"><button data-v="0">Instantly</button><button data-v="1">On the one</button><button data-v="2" title="Arm the pad, then recording starts when sound comes in">When I play</button></div>
     <button class="chip" id="auto" title="Stop recording automatically after one full loop">Auto-stop</button>
   </div>
 </section>
 
 <main id="pads" class="pads" aria-label="Loop tracks"></main>
 
-<p class="foot">Tap a pad to record, tap again to loop it, tap again to overdub. Keys: <kbd>1</kbd>–<kbd>6</kbd> pads, <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>6</kbd> play/stop, <kbd>Space</kbd> transport, <kbd>Z</kbd> undo. Map a MIDI foot pedal in Settings.</p>
+<p class="foot">Tap a pad to record, tap again to loop it, tap again to overdub. With <b>When I play</b>, a tapped pad waits for sound before recording. Keys: <kbd>1</kbd>–<kbd>6</kbd> pads, <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>6</kbd> play/stop, <kbd>Space</kbd> transport, <kbd>Z</kbd> undo. Map a MIDI foot pedal in Settings.</p>
 
 <div class="ov" id="start">
   <div class="card">
@@ -211,6 +212,8 @@ body.learning [data-act].pick{outline:3px solid #fff}
     <div class="f"><label for="lat">Latency compensation</label><div><input type="range" id="lat" min="0" max="300" step="1"><span class="val" id="latV"></span></div>
       <p style="margin:0;font-size:13px;color:var(--dim)">Shifts new layers earlier so they line up with what you heard. To measure: patch an output of your interface into an input (or hold the mic near the speaker), then tap Measure.</p>
       <div><button class="btn" id="cal">Measure latency</button><span id="calR" class="lbl"></span></div></div>
+    <div class="f"><label for="trig">Trigger level for "When I play"</label><div><input type="range" id="trig" min="-60" max="-6" step="1"><span class="val" id="trigV"></span></div>
+      <p style="margin:0;font-size:13px;color:var(--dim)">Recording starts when the input passes this level (the yellow mark on the In meter). Raise it if hum or noise sets it off.</p></div>
     <div class="f"><label for="metroVol">Click volume</label><div><input type="range" id="metroVol" min="0" max="1" step="0.01"><span class="val" id="metroVolV"></span></div></div>
     <h3>MIDI foot control</h3>
     <p id="midiS" style="margin:0 0 8px;font-size:14px"></p>

@@ -10,7 +10,7 @@ const LS = {
 };
 const cfg = Object.assign({
   tempo: false, bpm: 120, beats: 4, bars: 4, metro: true, metroVol: 0.5, countIn: true,
-  quant: 0, auto: false, inMode: 0, inGain: 1, latMs: null, monitor: false, dev: '', out: '',
+  quant: 0, auto: false, trig: -36, inMode: 0, inGain: 1, latMs: null, monitor: false, dev: '', out: '',
 }, LS.get('cfg', {}));
 const vols = LS.get('vols', Array(NT).fill(1));
 const mults = Array(NT).fill(1);
@@ -67,11 +67,11 @@ function startRec(i, forceLen) {
     if (S.mi >= 0) return;
     const n = Math.round(MAX_FIRST_SEC * sr);
     const L = new Float32Array(n), R = new Float32Array(n);
-    post({ t: 'rec', i, L, R }, [L.buffer, R.buffer]);
+    post({ t: 'rec', i, L, R, quant: cfg.quant }, [L.buffer, R.buffer]);
   } else {
     const n = forceLen || len || S.master * trk(i)[5];
     const L = new Float32Array(n), R = new Float32Array(n);
-    post({ t: 'rec', i, L, R, quant: !!cfg.quant, auto: !!cfg.auto }, [L.buffer, R.buffer]);
+    post({ t: 'rec', i, L, R, quant: cfg.quant, auto: !!cfg.auto }, [L.buffer, R.buffer]);
   }
   lastTrack = i;
   if (!forceLen) retries = 0;
@@ -159,7 +159,7 @@ function sendCfg() {
   post({ t: 'cfg', v: {
     tempo: cfg.tempo, bpm: cfg.bpm, beats: cfg.beats, bars: cfg.bars, metro: cfg.metro,
     metroVol: cfg.metroVol, countIn: cfg.countIn, inMode: cfg.inMode, inGain: cfg.inGain,
-    lat: Math.round((cfg.latMs || 0) / 1000 * sr),
+    lat: Math.round((cfg.latMs || 0) / 1000 * sr), thr: Math.pow(10, cfg.trig / 20),
   } });
 }
 seg('#mode', 'tempo', (v) => v === 'tempo', () => { paintTempo(); sendCfg(); });
@@ -199,6 +199,7 @@ function range(id, key, fmt, after) {
   return paint;
 }
 range('#inGain', 'inGain', (x) => x === 0 ? '−∞ dB' : `${(20 * Math.log10(x)).toFixed(1)} dB`, sendCfg);
+range('#trig', 'trig', (x) => `${x} dB`, sendCfg);
 range('#metroVol', 'metroVol', (x) => `${Math.round(x * 100)}%`, sendCfg);
 const paintLat = range('#lat', 'latMs', (x) => `${x} ms`, sendCfg);
 $('#dev').onchange = async (e) => {
@@ -435,11 +436,14 @@ function frame() {
   } else {
     $('#mfill').style.width = '0';
     if (ticksFor) { ticksFor = ''; $('#ticks').innerHTML = ''; }
-    $('#mtime').textContent = S.mi >= 0 ? `Recording first loop on pad ${S.mi + 1}` : 'Tap any pad to record your first loop';
+    $('#mtime').textContent = S.mw ? `Pad ${S.mi + 1} is armed: play to start recording` : S.mi >= 0 ? `Recording first loop on pad ${S.mi + 1}` : 'Tap any pad to record your first loop';
     $('#mpos').textContent = S.mi >= 0 ? fmtT(S.mn / sr) : '';
   }
   if (!cfg.monitor && S.inPk > 0.02 && !nudged && ++sigFrames >= 45) { nudged = true; $('#mon').classList.add('nudge'); toast("Can't hear your synth? Tap Hear input."); }
   if (cfg.monitor && nudged) { nudged = false; sigFrames = 0; $('#mon').classList.remove('nudge'); }
+  const tm = $('#thrm'), showT = cfg.quant === 2;
+  if (tm.hidden === showT) tm.hidden = !showT;
+  if (showT) tm.style.left = meterW(Math.pow(10, cfg.trig / 20)) * 100 + '%';
   const im = $('#inm'), om = $('#outm');
   im.style.width = meterW(S.inPk) * 100 + '%'; im.classList.toggle('hot', S.inPk > 0.98);
   om.style.width = meterW(S.outPk) * 100 + '%'; om.classList.toggle('hot', S.outPk > 0.98);
@@ -447,8 +451,9 @@ function frame() {
   for (let i = 0; i < NT; i++) {
     const p = pads[i], [len, pl, rs, ly, pk, mult] = S.tr[i];
     let cls, st, ln = '', prog = 0;
-    if (S.mi === i) { cls = 'rec'; st = 'Recording'; ln = fmtT(S.mn / sr); prog = (S.mn / sr % 1); }
-    else if (rs === 2) { cls = 'arm'; st = g < 0 ? `Count-in ${Math.ceil(-g / S.bl)}` : 'Waiting for the one'; }
+    if (S.mi === i && S.mw) { cls = 'arm'; st = 'Play to start'; }
+    else if (S.mi === i) { cls = 'rec'; st = 'Recording'; ln = fmtT(S.mn / sr); prog = (S.mn / sr % 1); }
+    else if (rs === 2) { cls = 'arm'; st = cfg.quant === 2 ? 'Play to start' : g < 0 ? `Count-in ${Math.ceil(-g / S.bl)}` : 'Waiting for the one'; }
     else if (rs === 3) { cls = 'rec'; st = 'Recording'; }
     else if (rs === 4) { cls = 'dub'; st = 'Overdubbing'; }
     else if (!len) { cls = 'empty'; st = S.mi >= 0 ? '' : 'Tap to record'; }
