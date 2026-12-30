@@ -215,15 +215,18 @@ async function listDevices() {
   const cur = stream && stream.getAudioTracks()[0] && stream.getAudioTracks()[0].getSettings().deviceId;
   const fill = (sel, kind, val) => {
     sel.textContent = '';
-    ds.filter((d) => d.kind === kind).forEach((d, k) => {
+    const list = ds.filter((d) => d.kind === kind && d.deviceId);
+    list.forEach((d, k) => {
       const o = document.createElement('option');
       o.value = d.deviceId; o.textContent = d.label || `${kind === 'audioinput' ? 'Input' : 'Output'} ${k + 1}`;
       if (d.deviceId === val) o.selected = true;
       sel.appendChild(o);
     });
+    return list.length;
   };
   fill($('#dev'), 'audioinput', cur || cfg.dev);
-  if (ctx && 'setSinkId' in ctx) { $('#outF').hidden = false; fill($('#out'), 'audiooutput', cfg.out || 'default'); }
+  const outs = ctx && 'setSinkId' in ctx ? fill($('#out'), 'audiooutput', cfg.out || 'default') : 0;
+  $('#outF').hidden = !outs; $('#outH').hidden = !!outs;
 }
 
 /* ---------- latency measurement ---------- */

@@ -22,6 +22,7 @@
    LAYOUT: thin transport strip on top, pad grid below (2 cols phone, 3 tablet/desktop). */
 :root{--bg:#121316;--panel:#1b1d22;--panel2:#24272e;--line:#30343c;--ink:#eceae4;--dim:#8b8f98;
   --rec:#ff3b30;--dub:#ff9f1c;--arm:#ffd23f;--r:16px;color-scheme:dark}
+[hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:15px/1.4 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
@@ -58,7 +59,8 @@ button{cursor:pointer;touch-action:manipulation}
 .num{display:inline-flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .num button{border:0;background:none;width:36px;height:40px;font-size:18px}
 .num input{width:52px;text-align:center;background:none;border:0;font-size:16px;font-variant-numeric:tabular-nums}
-select{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px;font-size:16px}
+select{-webkit-appearance:none;appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b8f98' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 28px 0 10px;font-size:16px}
+.row select{background-position:right 6px center;padding-right:18px}
 .grp.dis{opacity:.4;pointer-events:none}
 .pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px);padding:clamp(12px,2.5vw,28px) max(3vw,12px);max-width:1240px;margin:0 auto}
 @media(max-width:640px){.pads{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -93,7 +95,7 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:10px;m
 .chip.nudge{border-color:var(--arm);color:var(--arm)}
 .sm:disabled,.row select:disabled{opacity:.35}
 .sm.warn{background:var(--rec);border-color:var(--rec);color:#fff}
-.row select{min-height:40px;font-size:14px;padding:0 4px;border-radius:10px;background:var(--panel2)}
+.row select{min-height:40px;font-size:14px;padding:0 4px;border-radius:10px;background-color:var(--panel2)}
 .vrow{display:flex;align-items:center;gap:8px}
 .lv{flex:none;width:6px;height:28px;border-radius:3px;background:var(--panel2);position:relative;overflow:hidden}
 .lv i{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--c)}
@@ -120,6 +122,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
 .f{display:grid;gap:6px;margin-bottom:12px}
 .f>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .f select{width:100%}
+.f input[type=range]{flex:1;width:auto}
 .val{font-variant-numeric:tabular-nums;min-width:4.5em;text-align:right;white-space:nowrap}
 .sheet-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .maps{display:grid;gap:4px;font-size:14px;margin:8px 0}
@@ -203,6 +206,7 @@ body.learning [data-act].pick{outline:3px solid #fff}
     <div class="f"><span>Channels</span><div class="seg" id="inMode"><button data-v="0">Stereo</button><button data-v="1">Input 1</button><button data-v="2">Input 2</button></div></div>
     <div class="f"><label for="inGain">Input gain</label><div><input type="range" id="inGain" min="0" max="4" step="0.01"><span class="val" id="inGainV"></span></div></div>
     <div class="f" id="outF" hidden><label for="out">Audio output</label><select id="out"></select></div>
+    <div class="f" id="outH"><span>Audio output</span><p style="margin:0;font-size:13px;color:var(--dim)">This browser plays through your Mac's or device's current output. To hear loops through your interface (for example an SP-404MKII), choose it as the output in System Settings → Sound on a Mac, or in the Control Center audio menu on iPhone and iPad. Chrome and Edge let you pick it here instead.</p></div>
     <h3>Timing</h3>
     <div class="f"><label for="lat">Latency compensation</label><div><input type="range" id="lat" min="0" max="300" step="1"><span class="val" id="latV"></span></div>
       <p style="margin:0;font-size:13px;color:var(--dim)">Shifts new layers earlier so they line up with what you heard. To measure: patch an output of your interface into an input (or hold the mic near the speaker), then tap Measure.</p>
