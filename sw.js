@@ -1,5 +1,5 @@
 // Offline support: serve cached app files, refresh them in the background.
-const C = 'ostinato-v1';
+const C = 'ostinato-v2';
 const FILES = ['./', 'index.html', 'app.js', 'worklet.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k))))); self.clients.claim(); });

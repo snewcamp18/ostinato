@@ -390,13 +390,18 @@ async function start() {
     if (ctx) { ctx.close(); ctx = null; node = null; }
   }
 }
-$('#go').onclick = start;
+$('#monStart').checked = cfg.monAsked ? !!cfg.monitor : true;
+$('#go').onclick = () => {
+  cfg.monitor = $('#monStart').checked; cfg.monAsked = true; saveCfg();
+  $('#mon').classList.toggle('on', cfg.monitor); $('#mon').setAttribute('aria-pressed', cfg.monitor);
+  start();
+};
 if (!window.isSecureContext) $('#secure').hidden = false;
 
 /* ---------- render loop ---------- */
 const fmtT = (s) => s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}` : `${s.toFixed(1)} s`;
 const meterW = (pk) => Math.max(0, Math.min(1, (20 * Math.log10(pk + 1e-9) + 54) / 54));
-let lastLock = null, ticksFor = '';
+let lastLock = null, ticksFor = '', sigFrames = 0, nudged = false;
 function frame() {
   requestAnimationFrame(frame);
   if (!S) return;
@@ -429,6 +434,8 @@ function frame() {
     $('#mtime').textContent = S.mi >= 0 ? `Recording first loop on pad ${S.mi + 1}` : 'Tap any pad to record your first loop';
     $('#mpos').textContent = S.mi >= 0 ? fmtT(S.mn / sr) : '';
   }
+  if (!cfg.monitor && S.inPk > 0.02 && !nudged && ++sigFrames >= 45) { nudged = true; $('#mon').classList.add('nudge'); toast("Can't hear your synth? Tap Hear input."); }
+  if (cfg.monitor && nudged) { nudged = false; sigFrames = 0; $('#mon').classList.remove('nudge'); }
   const im = $('#inm'), om = $('#outm');
   im.style.width = meterW(S.inPk) * 100 + '%'; im.classList.toggle('hot', S.inPk > 0.98);
   om.style.width = meterW(S.outPk) * 100 + '%'; om.classList.toggle('hot', S.outPk > 0.98);
@@ -441,7 +448,7 @@ function frame() {
     else if (rs === 3) { cls = 'rec'; st = 'Recording'; }
     else if (rs === 4) { cls = 'dub'; st = 'Overdubbing'; }
     else if (!len) { cls = 'empty'; st = S.mi >= 0 ? '' : 'Tap to record'; }
-    else if (pl) { cls = 'play'; st = 'Playing'; }
+    else if (pl) { cls = 'play'; st = S.run ? 'Playing' : 'Paused'; }
     else { cls = 'stop'; st = 'Stopped'; }
     if (len) {
       if (g >= 0 && S.run) prog = mod(g, len) / len;
@@ -451,6 +458,7 @@ function frame() {
     setTxt(p, 'st', p.st, st);
     setTxt(p, 'ln', p.ln, ln);
     p.pr.style.strokeDashoffset = 100 - prog * 100;
+    p.pr.classList.toggle('z', prog < 0.004);
     p.lv.style.height = meterW(pk) * 100 + '%';
     const busy = len > 0 || S.mi === i || rs > 0;
     if (p.pl.disabled === !!len) p.pl.disabled = !len;

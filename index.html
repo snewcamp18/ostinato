@@ -63,7 +63,7 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:10px;m
 .pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px);padding:clamp(12px,2.5vw,28px) max(3vw,12px);max-width:1240px;margin:0 auto}
 @media(max-width:640px){.pads{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1180px) and (min-aspect-ratio:16/10){.pads{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.pad{--c:#2ec4b6;background:linear-gradient(#202329,#191b20);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:grid;gap:8px;
+.pad{container-type:inline-size;--c:#2ec4b6;background:linear-gradient(#202329,#191b20);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:grid;gap:8px;
   box-shadow:0 10px 24px -14px #000,0 1px 0 rgba(255,255,255,.05) inset}
 .ring{position:relative;aspect-ratio:1;width:100%;border:0;border-radius:50%;padding:0;background:radial-gradient(circle at 50% 38%,#2c3038,#16181c 70%);
   touch-action:none;display:grid;place-items:center;box-shadow:0 0 0 1px #0007 inset,0 6px 14px -6px #000}
@@ -86,6 +86,11 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:10px;m
 @media(prefers-reduced-motion:reduce){.pad.arm .ring{animation:none;box-shadow:0 0 0 3px var(--arm) inset}}
 .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .sm{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:13px;padding:0 2px}
+.pad .pr.z{opacity:0}
+@container (max-width:300px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:14px;color:#c8c9cc;cursor:pointer}
+.opt input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--rec)}
+.chip.nudge{border-color:var(--arm);color:var(--arm)}
 .sm:disabled,.row select:disabled{opacity:.35}
 .sm.warn{background:var(--rec);border-color:var(--rec);color:#fff}
 .row select{min-height:40px;font-size:14px;padding:0 4px;border-radius:10px;background:var(--panel2)}
@@ -130,7 +135,7 @@ body.learning [data-act].pick{outline:3px solid #fff}
 .toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);
   padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100% - 24px);text-align:center}
 .toast.show{opacity:1}
-@media(max-width:640px){.brand{display:none}.loopinfo{flex:1 1 calc(100% - 70px)}.meter.o{display:none}.meter{margin-right:auto}.meter .m{width:56px}.ctl{gap:8px 12px}.ctl .lbl{display:none}.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.brand{display:none}.loopinfo{flex:1 1 calc(100% - 70px)}.meter.o{display:none}.meter{margin-right:auto}.meter .m{width:56px}.ctl{gap:8px 12px}.ctl .lbl{display:none}}
 </style>
 </head>
 <body>
@@ -146,7 +151,7 @@ body.learning [data-act].pick{outline:3px solid #fff}
   <div class="meter" title="Input level"><span>In</span><div class="m"><i id="inm"></i></div></div>
   <div class="meter o" title="Output level"><span>Out</span><div class="m"><i id="outm"></i></div></div>
   <button id="undoLast" class="chip" data-act="undoLast">Undo</button>
-  <button id="mon" class="chip" aria-pressed="false">Monitor</button>
+  <button id="mon" class="chip" aria-pressed="false" title="Play your live input through the app">Hear input</button>
   <button id="setb" class="chip">Settings</button>
 </header>
 
@@ -184,6 +189,7 @@ body.learning [data-act].pick{outline:3px solid #fff}
       <li>Tap Start and allow audio input.</li>
     </ol>
     <div class="warnbox" id="secure" hidden>This page isn't on a secure (https) address, so the browser won't allow audio input. Open it over https or from localhost.</div>
+    <label class="opt"><input type="checkbox" id="monStart"><span><b>Hear my synth through the app.</b> Leave on unless your audio interface has its own direct monitoring, or you'll hear yourself twice.</span></label>
     <button class="big" id="go">Start</button>
     <p id="err" class="warnbox" hidden></p>
   </div>
